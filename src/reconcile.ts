@@ -110,7 +110,7 @@ export function reconcile(
       const eid = `${card.id}:${mode}`;
       const ex = knownEx.get(eid);
       if (!ex) {
-        exercises.push({ id: eid, cardId: card.id, mode, box: 0, due: null, successes: 0, failures: 0, actif: card.actif });
+        exercises.push({ id: eid, cardId: card.id, mode, box: 0, due: null, successes: 0, failures: 0, actif: card.actif, stage: 0, lastCounted: null, firstSeen: null });
       } else if (ex.actif !== card.actif) {
         exercises.push({ ...ex, actif: card.actif });
       }

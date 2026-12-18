@@ -23,6 +23,12 @@ export interface Exercise {
   successes: number;
   failures: number;
   actif: boolean;
+  /** Réussites faites en boîte 5 : 0 → prochain retour à 45 j, 1 → 90 j. Absent = 0. */
+  stage?: number;
+  /** Jour de la dernière réponse qui a compté pour la boîte. Absent = jamais. */
+  lastCounted?: string | null;
+  /** Jour de la toute première réponse. Absent = jamais vu. */
+  firstSeen?: string | null;
 }
 
 export interface Review {
@@ -32,6 +38,10 @@ export interface Review {
   success: boolean;
   mode: Mode;
   durationMs: number;
+  /** Faux pour une réponse supplémentaire du jour (aucun effet sur la boîte). */
+  counted: boolean;
+  /** État exact de l'exercice avant cette réponse, pour « Annuler ». */
+  before: Exercise;
 }
 
 export interface FavoriteSession {
