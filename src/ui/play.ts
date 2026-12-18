@@ -3,13 +3,18 @@ import { dayOf } from '../leitner';
 import { go } from '../router';
 import { runtime } from '../runtime';
 import { buildQueue, Session } from '../session';
+import { avgCardMs } from '../stats';
 import { applyExercise, cardOf, savePrefs, state } from '../state';
 import type { Card, Exercise, Mode, SessionConfig } from '../types';
 import { splitList } from '../cardTypes';
 import { esc, ICON, mmss, onAct, toast } from './util';
 
+export function paceFor(config: SessionConfig): { fillMs: number; avgMs: number } {
+  return { fillMs: config.durationMin * 60_000, avgMs: avgCardMs(state.reviews) };
+}
+
 export async function startSession(config: SessionConfig): Promise<void> {
-  const queue = buildQueue(config, state.cards, state.exercises, dayOf(new Date()), state.prefs.newPerDay);
+  const queue = buildQueue(config, state.cards, state.exercises, dayOf(new Date()), state.prefs.newPerDay, Math.random, paceFor(config));
   if (queue.length === 0) { toast('Rien à réviser avec ces choix'); return; }
   runtime.current = {
     session: new Session(queue, state.exercises, config.durationMin * 60_000),
@@ -91,7 +96,8 @@ export function renderPlay(root: HTMLElement): (() => void) | void {
         <p class="label">${LABEL[ex.mode]}</p>
         <div class="word front">${esc(front(c, ex.mode))}</div>
         ${flipped
-          ? `<hr>${back(c, ex.mode)}<button class="audio" data-act="audio" aria-label="Écouter">${ICON.speaker}</button>`
+          ? `<hr>${back(c, ex.mode)}<button class="audio" data-act="audio" aria-label="Écouter">${ICON.speaker}</button>
+             <button class="known" data-act="acquire">★ Je le connais : mettre en acquis</button>`
           : `<p class="hint">Répondez de tête, puis touchez pour vérifier</p>`}
       </main>
       <footer class="answers ${flipped ? '' : 'hidden'}">
@@ -105,7 +111,7 @@ export function renderPlay(root: HTMLElement): (() => void) | void {
     if (busy || !flipped) return;
     busy = true;
     const { exercise, review } = session.answer(success, new Date(), rt.elapsedMs, cardMs);
-    const rid = await commitAnswer(exercise, review);
+    const rid = await commitAnswer([exercise], review);
     session.setRid(rid);
     applyExercise(exercise);
     state.reviews.push({ ...review, rid });
@@ -115,13 +121,28 @@ export function renderPlay(root: HTMLElement): (() => void) | void {
     if (session.finished(rt.elapsedMs)) finish(); else draw();
   }
 
+  async function acquire(): Promise<void> {
+    if (busy || !flipped) return;
+    busy = true;
+    const { exercises, review } = session.acquire(new Date(), cardMs);
+    const rid = await commitAnswer(exercises, review);
+    session.setRid(rid);
+    exercises.forEach(applyExercise);
+    state.reviews.push({ ...review, rid });
+    flipped = false;
+    cardMs = 0;
+    busy = false;
+    toast('Mot mis en acquis · « Annuler » pour revenir');
+    if (session.finished(rt.elapsedMs)) finish(); else draw();
+  }
+
   async function undo(): Promise<void> {
     if (busy) return;
     const u = session.undo();
     if (!u) return;
     busy = true;
-    await revertAnswer(u.exercise, u.rid);
-    applyExercise(u.exercise);
+    await revertAnswer(u.exercises, u.rid);
+    u.exercises.forEach(applyExercise);
     state.reviews = state.reviews.filter((r) => r.rid !== u.rid);
     flipped = false;
     cardMs = 0;
@@ -137,6 +158,7 @@ export function renderPlay(root: HTMLElement): (() => void) | void {
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
     else if (e.key === 'ArrowLeft') void reply(false);
     else if (e.key === 'ArrowRight') void reply(true);
+    else if (e.key === 'a') void acquire();
     else if (e.key === 'Backspace' || e.key === 'z') void undo();
   };
   document.addEventListener('keydown', keys);
@@ -149,6 +171,7 @@ export function renderPlay(root: HTMLElement): (() => void) | void {
       const c = ex && cardOf(ex.cardId);
       if (c) speak(c.content.en);
     },
+    acquire: () => void acquire(),
     ok: () => void reply(true),
     ko: () => void reply(false),
     undo: () => void undo(),

@@ -79,3 +79,13 @@ export function hardest(rows: WordRow[], n: number): WordRow[] {
     .sort((a, b) => b.failures - a.failures || a.card.order - b.card.order)
     .slice(0, n);
 }
+
+export const DEFAULT_CARD_MS = 8000;
+
+/** Rythme réel : durée moyenne d'une carte (300 dernières réponses), bornée pour rester réaliste. */
+export function avgCardMs(reviews: Review[]): number {
+  const recent = reviews.filter((r) => r.kind !== 'acquis' && r.durationMs > 0).slice(-300);
+  if (recent.length < 5) return DEFAULT_CARD_MS;
+  const mean = recent.reduce((n, r) => n + Math.min(r.durationMs, 30_000), 0) / recent.length;
+  return Math.min(20_000, Math.max(4_000, mean));
+}

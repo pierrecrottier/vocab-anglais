@@ -6,7 +6,7 @@ import { go } from '../router';
 import { buildQueue, DEFAULT_CONFIG } from '../session';
 import { activeCards, state } from '../state';
 import { minutesOn, streak, successRate, weekDays, wordRows } from '../stats';
-import { startSession } from './play';
+import { paceFor, startSession } from './play';
 import { esc, fmtNum, frDate, ICON, navHtml, onAct } from './util';
 import { timeAgo } from '../time';
 
@@ -41,7 +41,7 @@ export function renderHome(root: HTMLElement): void {
   const unseen = unseenWords(state.exercises, cards);
   const sessionMin = Math.min(60, Math.max(5, Math.ceil(remaining / 5) * 5));
   const homeCfg = { ...DEFAULT_CONFIG, durationMin: sessionMin };
-  const available = buildQueue(homeCfg, state.cards, state.exercises, today, prefs.newPerDay).length;
+  const available = buildQueue(homeCfg, state.cards, state.exercises, today, prefs.newPerDay, Math.random, paceFor(homeCfg)).length;
   const empty = cards.length === 0;
 
   const stockPct = Math.min(100, (stock / 14) * 100);

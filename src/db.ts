@@ -61,11 +61,11 @@ export function setSetting(key: string, value: unknown): Promise<void> {
 }
 
 /** Enregistre une réponse : l'exercice et la révision dans la même transaction. Renvoie l'id de la révision. */
-export async function commitAnswer(exercise: unknown, review: unknown): Promise<number> {
+export async function commitAnswer(exercises: unknown[], review: unknown): Promise<number> {
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['exercises', 'reviews'], 'readwrite');
-    tx.objectStore('exercises').put(exercise);
+    for (const e of exercises) tx.objectStore('exercises').put(e);
     const req = tx.objectStore('reviews').add(review);
     tx.oncomplete = () => resolve(req.result as number);
     tx.onerror = () => reject(tx.error);
@@ -74,11 +74,11 @@ export async function commitAnswer(exercise: unknown, review: unknown): Promise<
 }
 
 /** Annule une réponse : restaure l'exercice et supprime la révision. */
-export async function revertAnswer(exercise: unknown, rid: number | undefined): Promise<void> {
+export async function revertAnswer(exercises: unknown[], rid: number | undefined): Promise<void> {
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(['exercises', 'reviews'], 'readwrite');
-    tx.objectStore('exercises').put(exercise);
+    for (const e of exercises) tx.objectStore('exercises').put(e);
     if (rid !== undefined) tx.objectStore('reviews').delete(rid);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);

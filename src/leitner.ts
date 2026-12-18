@@ -90,6 +90,15 @@ export function answer(ex: Exercise, success: boolean, now: Date, durationMs = 0
   return { exercise: next, review: { ...base, counted: true } };
 }
 
+/** Met directement un exercice en acquis (boîte 5, premier retour dans 21 jours). Compteurs inchangés. */
+export function markAcquired(ex: Exercise, now: Date): Exercise {
+  const today = dayOf(now);
+  return {
+    ...ex, box: MAX_BOX, stage: 0, due: addDays(today, ACQUIRED_INTERVALS[0]),
+    lastCounted: today, firstSeen: ex.firstSeen ?? today,
+  };
+}
+
 /** « Annuler la dernière note » : l'état exact d'avant. */
 export function undo(review: Review): Exercise {
   return { ...review.before };

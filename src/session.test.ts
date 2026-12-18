@@ -127,7 +127,7 @@ describe('Session', () => {
     s.setRid(42);
     expect(s.log).toHaveLength(1);
     const u = s.undo()!;
-    expect(u.exercise).toEqual(before.cur);
+    expect(u.exercises).toEqual([before.cur]);
     expect(u.rid).toBe(42);
     expect(s.queue).toEqual(before.queue);
     expect(s.log).toHaveLength(0);
@@ -154,5 +154,64 @@ describe('Session', () => {
     expect(sum).toMatchObject({ firstTryTotal: 3, firstTryCorrect: 2 });
     expect(sum.rising.map((l) => l.exerciseId)).toEqual(['V-1:fr_en', 'V-3:fr_en']);
     expect(sum.toReview.map((l) => l.exerciseId)).toEqual(['V-2:fr_en']);
+  });
+});
+
+describe('Session : mettre en acquis', () => {
+  const trio = () => {
+    const exercises = [
+      seen(1, 'fr_en', { box: 2 }), seen(1, 'en_fr', { box: 1, failures: 2 }), seen(1, 'synonyme', { box: 3 }),
+      seen(2, 'fr_en', { box: 2 }),
+    ];
+    return { exercises, s: new Session(['V-1:fr_en', 'V-2:fr_en', 'V-1:en_fr', 'V-1:synonyme'], exercises, 600_000) };
+  };
+  it('tous les exercices du mot passent en boîte 5 (retour 21 j) et quittent la file', () => {
+    const { s } = trio();
+    const r = s.acquire(NOW, 2500);
+    expect(r.exercises.map((e) => [e.id, e.box, e.due])).toEqual([
+      ['V-1:fr_en', 5, '2027-01-08'], ['V-1:en_fr', 5, '2027-01-08'], ['V-1:synonyme', 5, '2027-01-08'],
+    ]);
+    expect(r.exercises[1].failures).toBe(2); // compteurs inchangés
+    expect(s.queue).toEqual(['V-2:fr_en']);
+    expect(r.review).toMatchObject({ kind: 'acquis', counted: false, durationMs: 2500 });
+    expect(s.summary().rising.map((l) => l.exerciseId)).toEqual(['V-1:fr_en']);
+  });
+  it('annuler restaure les trois exercices et la file exactement', () => {
+    const { s, exercises } = trio();
+    const queue = [...s.queue];
+    s.acquire(NOW, 1);
+    s.setRid(7);
+    const u = s.undo()!;
+    expect(u.rid).toBe(7);
+    expect(u.exercises).toEqual([exercises[0], exercises[1], exercises[2]]);
+    expect(s.queue).toEqual(queue);
+    expect(s.log).toHaveLength(0);
+  });
+});
+
+
+describe('buildQueue : remplir le temps', () => {
+  const cards = Array.from({ length: 30 }, (_, i) => card(i + 1));
+  const fresh = cards.flatMap((c) => [ex(c.order, 'fr_en'), ex(c.order, 'en_fr')]);
+  const due = [seen(100, 'fr_en'), seen(101, 'fr_en')];
+  const cs = [...cards, card(100), card(101)];
+  it('sans remplissage : limite du jour stricte', () => {
+    expect(buildQueue(cfg({ fill: false }), cs, [...due, ...fresh], T, 2, rng, { fillMs: 600_000, avgMs: 10_000 })).toHaveLength(2 + 4);
+  });
+  it('avec remplissage : des mots entiers sont ajoutés jusqu’à couvrir la durée', () => {
+    const q = buildQueue(cfg(), cs, [...due, ...fresh], T, 2, rng, { fillMs: 120_000, avgMs: 10_000 }); // 12 exercices visés
+    expect(q).toHaveLength(12);
+    expect(q.slice(0, 2)).toEqual(['V-100:fr_en', 'V-101:fr_en']);
+    expect(q.slice(2)).toEqual(['V-1', 'V-2', 'V-3', 'V-4', 'V-5'].flatMap((v) => [`${v}:fr_en`, `${v}:en_fr`]));
+  });
+  it('ne dépasse jamais le stock disponible', () => {
+    const q = buildQueue(cfg(), cs, [...due, ...fresh], T, 2, rng, { fillMs: 3_600_000, avgMs: 5_000 });
+    expect(q).toHaveLength(2 + 60);
+  });
+  it('déjà assez de cartes dues : pas de mots en plus de la limite', () => {
+    const many = Array.from({ length: 30 }, (_, i) => seen(200 + i, 'fr_en'));
+    const mc = [...cards, ...many.map((e) => card(Number(e.cardId.slice(2))))];
+    const q = buildQueue(cfg(), mc, [...many, ...fresh], T, 2, rng, { fillMs: 120_000, avgMs: 10_000 });
+    expect(q).toHaveLength(30 + 4);
   });
 });

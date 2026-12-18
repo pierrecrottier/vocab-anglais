@@ -4,7 +4,8 @@ import { go } from '../router';
 import { buildQueue, DEFAULT_CONFIG } from '../session';
 import { activeCards, savePrefs, state } from '../state';
 import type { SessionConfig, StatutFilter } from '../types';
-import { startSession } from './play';
+import { avgCardMs } from '../stats';
+import { paceFor, startSession } from './play';
 import { esc, navHtml, onAct } from './util';
 
 let cfg: SessionConfig | null = null;
@@ -23,7 +24,8 @@ export function renderSetup(root: HTMLElement): void {
   const cards = activeCards();
   const themes = [...new Set(cards.map((x) => x.theme))].sort((a, b) => a.localeCompare(b, 'fr'));
   const lots = [...new Set(cards.map((x) => x.lot).filter(Boolean))].sort().reverse();
-  const count = buildQueue({ ...c, ordre: 'sheet' }, state.cards, state.exercises, dayOf(new Date()), state.prefs.newPerDay).length;
+  const count = buildQueue({ ...c, ordre: 'sheet' }, state.cards, state.exercises, dayOf(new Date()), state.prefs.newPerDay, Math.random, paceFor(c)).length;
+  const estMin = Math.max(1, Math.round((count * avgCardMs(state.reviews)) / 60_000));
 
   const chips = (key: ListKey, items: [string, string][]) =>
     `<div class="chips">${items.map(([v, label]) =>
@@ -47,10 +49,14 @@ export function renderSetup(root: HTMLElement): void {
       </div>
       <p class="muted small">Aucun choix coché dans un groupe = tous.</p>
     </section>
+    <section class="card-box">
+      <label class="check"><input type="checkbox" id="fill" ${c.fill ? 'checked' : ''}> Compléter avec de nouveaux mots pour remplir le temps</label>
+      <p class="muted small">Sinon, les nouveaux mots s'arrêtent à ${state.prefs.newPerDay} par jour et la session peut finir avant la durée choisie.</p>
+    </section>
     <button class="btn" data-act="fav">☆ Enregistrer en favori</button>
     <div class="sticky-start">
       <button class="btn primary big" data-act="start" ${count === 0 ? 'disabled' : ''}>${count === 0 ? 'Aucune carte avec ces choix' : `Commencer · ${c.durationMin} min`}</button>
-      ${count > 0 ? `<p class="muted small center">${count} exercice${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''}</p>` : ''}
+      ${count > 0 ? `<p class="muted small center">${count} exercice${count > 1 ? 's' : ''} · environ ${estMin} min${estMin < c.durationMin ? ` (moins que les ${c.durationMin} min choisies)` : ''}</p>` : ''}
     </div>
   </div>
   ${navHtml('session')}`;
@@ -62,6 +68,8 @@ export function renderSetup(root: HTMLElement): void {
     const btn = root.querySelector<HTMLButtonElement>('[data-act=start]')!;
     if (!btn.disabled) btn.textContent = `Commencer · ${c.durationMin} min`;
   });
+
+  root.querySelector<HTMLInputElement>('#fill')!.addEventListener('change', (e) => { c.fill = (e.target as HTMLInputElement).checked; renderSetup(root); });
 
   onAct(root, {
     toggle: (el) => {

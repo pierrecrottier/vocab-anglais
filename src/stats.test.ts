@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxDistribution, hardest, minutesOn, streak, successRate, weekDays, wordRows } from './stats';
+import { avgCardMs, boxDistribution, hardest, minutesOn, streak, successRate, weekDays, wordRows } from './stats';
 import type { Card, Exercise, Review } from './types';
 
 const rv = (day: string, ms = 60_000, o: Partial<Review> = {}): Review => ({
@@ -46,5 +46,15 @@ describe('stats', () => {
     expect(rows.map((r) => r.status)).toEqual(['nouveau', 'acquis', 'en_cours']);
     expect(boxDistribution(exs)).toEqual([3, 0, 1, 0, 0, 2]);
     expect(hardest(rows, 5).map((r) => [r.card.id, r.failures])).toEqual([['V-3', 4], ['V-2', 1]]);
+  });
+});
+
+describe('rythme', () => {
+  it('8 s par défaut, puis la moyenne réelle, bornée', () => {
+    expect(avgCardMs([])).toBe(8000);
+    const r = (ms: number) => rv('2026-12-18', ms);
+    expect(avgCardMs(Array.from({ length: 10 }, () => r(6000)))).toBe(6000);
+    expect(avgCardMs(Array.from({ length: 10 }, () => r(500)))).toBe(4000);
+    expect(avgCardMs(Array.from({ length: 10 }, () => r(90_000)))).toBe(20000);
   });
 });
