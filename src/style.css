@@ -139,3 +139,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
 
 .words small { text-align: left; }
 .sticky-start { position: sticky; bottom: calc(66px + var(--safe-b)); display: grid; gap: 4px; padding: 10px 0 4px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+
+.known { margin-top: 18px; border: 1.5px dashed var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 10px 16px; font-size: 0.88rem; min-height: 44px; }
+.known:active { color: var(--ok); border-color: var(--ok); }

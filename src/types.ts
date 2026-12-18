@@ -42,6 +42,9 @@ export interface Review {
   counted: boolean;
   /** État exact de l'exercice avant cette réponse, pour « Annuler ». */
   before: Exercise;
+  /** « Mettre en acquis » : état des autres exercices du mot avant l'action. */
+  siblingsBefore?: Exercise[];
+  kind?: 'acquis';
 }
 
 export type StatutFilter = 'a_reviser' | 'nouveaux' | 'difficiles' | 'acquis';
@@ -56,6 +59,8 @@ export interface SessionConfig {
   statuts: StatutFilter[];
   lots: string[];
   ordre: 'aleatoire' | 'sheet';
+  /** Compléter avec de nouveaux mots (au-delà de la limite du jour) pour remplir la durée choisie. */
+  fill: boolean;
 }
 
 export interface FavoriteSession {

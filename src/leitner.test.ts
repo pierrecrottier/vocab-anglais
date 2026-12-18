@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, answer, dayOf, isDue, statusOf, undo } from './leitner';
+import { addDays, answer, dayOf, isDue, markAcquired, statusOf, undo } from './leitner';
 import type { Exercise } from './types';
 
 const D = (s: string, h = 10) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
@@ -164,5 +164,17 @@ describe('compatibilité : exercices enregistrés avant l’étape 3 (champs abs
     expect(answer(old, true, D('2026-12-18')).exercise).toMatchObject({ box: 1, firstSeen: '2026-12-18' });
     const acq: Exercise = { ...old, box: 5, due: '2026-12-18' };
     expect(answer(acq, true, D('2026-12-18')).exercise).toMatchObject({ box: 5, due: '2027-02-01', stage: 1 });
+  });
+});
+
+describe('mettre en acquis', () => {
+  it('boîte 5, retour à 21 j, puis le cycle normal 45 j', () => {
+    const a = markAcquired(ex({ box: 2, due: '2026-12-18', firstSeen: '2026-12-01', failures: 3, successes: 1 }), D('2026-12-18'));
+    expect(a).toMatchObject({ box: 5, stage: 0, due: '2027-01-08', failures: 3, successes: 1 });
+    expect(statusOf(a)).toBe('acquis');
+    expect(answer(a, true, D('2027-01-08')).exercise).toMatchObject({ box: 5, due: '2027-02-22' });
+  });
+  it('un mot nouveau est marqué vu', () => {
+    expect(markAcquired(ex(), D('2026-12-18'))).toMatchObject({ box: 5, firstSeen: '2026-12-18' });
   });
 });

@@ -1,4 +1,4 @@
-import { answer as leitnerAnswer, isDue, isUnseen } from './leitner';
+import { answer as leitnerAnswer, isDue, isUnseen, markAcquired } from './leitner';
 import { pickNew } from './queue';
 import type { Card, Exercise, Mode, Review, SessionConfig } from './types';
 
@@ -10,6 +10,7 @@ export const DEFAULT_CONFIG: SessionConfig = {
   statuts: ['a_reviser'],
   lots: [],
   ordre: 'aleatoire',
+  fill: true,
 };
 
 export const MODE_ORDER: Mode[] = ['fr_en', 'en_fr', 'synonyme'];
@@ -46,6 +47,8 @@ export function buildQueue(
   today: string,
   newLimit: number,
   rng: Rng = Math.random,
+  /** Pour remplir le temps : durée visée et durée estimée par carte. */
+  pace: { fillMs: number; avgMs: number } | null = null,
 ): string[] {
   const cardById = new Map(cards.filter((c) => c.actif).map((c) => [c.id, c]));
   const eligible = (e: Exercise): boolean => {
@@ -76,7 +79,28 @@ export function buildQueue(
   const late = order(selected.filter((e) => isDue(e, today) && e.due! < today)).sort((a, b) => a.box - b.box);
   const dueToday = order(selected.filter((e) => isDue(e, today) && e.due! >= today));
   const others = order(selected.filter((e) => !isDue(e, today)));
-  const fresh = want('nouveaux') || want('a_reviser') ? order(pickNew(exercises, cards, today, newLimit, eligible).exercises) : [];
+  let freshList: Exercise[] = [];
+  if (want('nouveaux') || want('a_reviser')) {
+    freshList = pickNew(exercises, cards, today, newLimit, eligible).exercises;
+    if (cfg.fill !== false && pace) {
+      // La limite du jour ne remplit pas toujours le temps : on ajoute des mots entiers, dans l'ordre du Sheet.
+      const base = late.length + dueToday.length + others.length;
+      const wanted = Math.ceil(pace.fillMs / pace.avgMs);
+      if (base + freshList.length < wanted) {
+        const have = new Set(freshList.map((e) => e.id));
+        let total = base + freshList.length;
+        const extra = pickNew(exercises, cards, today, Number.MAX_SAFE_INTEGER, eligible).exercises.filter((e) => !have.has(e.id));
+        let lastCard = '';
+        for (const e of extra) {
+          if (e.cardId !== lastCard && total >= wanted) break; // on finit le mot commencé
+          lastCard = e.cardId;
+          freshList.push(e);
+          total++;
+        }
+      }
+    }
+  }
+  const fresh = order(freshList);
 
   return [...late, ...dueToday, ...fresh, ...others].map((e) => e.id);
 }
@@ -93,7 +117,8 @@ export interface LogEntry {
 
 interface Snapshot {
   queue: string[];
-  exerciseBefore: Exercise;
+  /** États d'avant de tous les exercices modifiés (l'exercice courant en premier). */
+  before: Exercise[];
   rid?: number;
 }
 
@@ -139,7 +164,7 @@ export class Session {
   answer(success: boolean, now: Date, elapsedMs: number, cardMs: number): { exercise: Exercise; review: Review } {
     const cur = this.current();
     if (!cur) throw new Error('session terminée');
-    const snap: Snapshot = { queue: [...this.queue], exerciseBefore: { ...cur } };
+    const snap: Snapshot = { queue: [...this.queue], before: [{ ...cur }] };
     const res = leitnerAnswer(cur, success, now, cardMs);
     this.queue.shift();
     this.exMap.set(res.exercise.id, res.exercise);
@@ -150,6 +175,31 @@ export class Session {
     });
     this.history.push(snap);
     return res;
+  }
+
+  /**
+   * « Mettre en acquis » : tous les exercices actifs du mot passent en boîte 5,
+   * et le mot sort de la file. Renvoie les exercices modifiés (l'exercice courant en premier).
+   */
+  acquire(now: Date, cardMs: number): { exercises: Exercise[]; review: Review } {
+    const cur = this.current();
+    if (!cur) throw new Error('session terminée');
+    const group = [cur, ...[...this.exMap.values()].filter((e) => e.cardId === cur.cardId && e.id !== cur.id && e.actif)];
+    const before = group.map((e) => ({ ...e }));
+    const snap: Snapshot = { queue: [...this.queue], before };
+    const changed = group.map((e) => markAcquired(e, now));
+    for (const e of changed) this.exMap.set(e.id, e);
+    this.queue = this.queue.filter((id) => this.exMap.get(id)?.cardId !== cur.cardId);
+    this.log.push({
+      exerciseId: cur.id, cardId: cur.cardId, mode: cur.mode, success: true,
+      counted: true, boxBefore: cur.box, boxAfter: changed[0].box,
+    });
+    this.history.push(snap);
+    const review: Review = {
+      exerciseId: cur.id, at: now.toISOString(), success: true, mode: cur.mode, durationMs: cardMs,
+      counted: false, before: before[0], siblingsBefore: before.slice(1), kind: 'acquis',
+    };
+    return { exercises: changed, review };
   }
 
   /** Mémorise l'id de la révision enregistrée (nécessaire pour annuler). */
@@ -163,13 +213,13 @@ export class Session {
   }
 
   /** Annule la dernière note : file, journal et exercice reviennent exactement comme avant. */
-  undo(): { exercise: Exercise; rid?: number } | null {
+  undo(): { exercises: Exercise[]; rid?: number } | null {
     const snap = this.history.pop();
     if (!snap) return null;
     this.queue = snap.queue;
     this.log.pop();
-    this.exMap.set(snap.exerciseBefore.id, snap.exerciseBefore);
-    return { exercise: snap.exerciseBefore, rid: snap.rid };
+    for (const e of snap.before) this.exMap.set(e.id, e);
+    return { exercises: snap.before, rid: snap.rid };
   }
 
   summary(): SessionSummary {
