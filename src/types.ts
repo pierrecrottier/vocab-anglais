@@ -44,9 +44,23 @@ export interface Review {
   before: Exercise;
 }
 
+export type StatutFilter = 'a_reviser' | 'nouveaux' | 'difficiles' | 'acquis';
+
+/** Filtres d'une session. Une liste vide = tous. */
+export interface SessionConfig {
+  durationMin: number; // 5 à 60, pas de 5
+  /** flip = carte à retourner. */
+  modes: ('flip' | 'synonyme')[];
+  sens: ('fr_en' | 'en_fr')[];
+  themes: string[];
+  statuts: StatutFilter[];
+  lots: string[];
+  ordre: 'aleatoire' | 'sheet';
+}
+
 export interface FavoriteSession {
   name: string;
-  filters: Record<string, unknown>;
+  config: SessionConfig;
 }
 
 export interface SyncError {

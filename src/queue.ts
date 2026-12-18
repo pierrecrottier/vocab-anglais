@@ -45,7 +45,14 @@ export interface NewPick {
  * Nouveaux mots du jour, dans la limite quotidienne (comptée en mots, pas en exercices).
  * Les exercices pas encore vus d'un mot déjà introduit sont toujours servis.
  */
-export function pickNew(exercises: Exercise[], cards: Card[], today: string, limit: number): NewPick {
+export function pickNew(
+  exercises: Exercise[],
+  cards: Card[],
+  today: string,
+  limit: number,
+  /** Filtre de session : le quota reste global, seul le choix est restreint. */
+  eligible: (e: Exercise) => boolean = () => true,
+): NewPick {
   const groups = groupByActiveCard(exercises, cards).sort((a, b) => a.card.order - b.card.order);
   const introducedToday = groups.filter((g) => introducedOn(g) === today).length;
   let remaining = Math.max(0, limit - introducedToday);
@@ -53,10 +60,13 @@ export function pickNew(exercises: Exercise[], cards: Card[], today: string, lim
   for (const g of groups) {
     const seen = introducedOn(g) !== null;
     if (seen) {
-      picked.push(...g.exs.filter(isUnseen));
+      picked.push(...g.exs.filter((e) => isUnseen(e) && eligible(e)));
     } else if (remaining > 0) {
-      remaining--;
-      picked.push(...g.exs);
+      const mine = g.exs.filter(eligible);
+      if (mine.length) {
+        remaining--;
+        picked.push(...mine);
+      }
     }
   }
   return { exercises: picked, introducedToday, remaining };

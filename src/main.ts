@@ -1,49 +1,43 @@
-import { getAll } from './db';
-import { getLastSync, syncNow } from './sync';
-import { timeAgo } from './time';
-import type { Card, Exercise, LastSync } from './types';
+import './style.css';
+import { runSync } from './actions';
+import { setRenderer } from './router';
+import { loadState } from './state';
+import { renderEnd } from './ui/end';
+import { renderHome } from './ui/home';
+import { renderPlay } from './ui/play';
+import { renderProgress } from './ui/progress';
+import { renderSettings } from './ui/settings';
+import { renderSetup } from './ui/setup';
+import { resetActs } from './ui/util';
+import { renderWords } from './ui/words';
 
-const app = document.getElementById('app')!;
-app.innerHTML = `
-  <main style="font-family:system-ui,sans-serif;max-width:390px;margin:0 auto;padding:24px">
-    <h1 style="margin:0 0 4px">Vocabulaire anglais</h1>
-    <p style="color:#555;margin:0 0 16px">Squelette V1 — étape 2</p>
-    <p id="counts"></p>
-    <p id="sync" style="color:#555"></p>
-    <p id="report"></p>
-    <button id="update" style="padding:10px 16px;font-size:16px">Mettre à jour</button>
-  </main>`;
-const $ = (id: string) => document.getElementById(id)!;
-let last: LastSync | undefined;
-let error = '';
+const root = document.getElementById('app')!;
+type Screen = (root: HTMLElement) => (() => void) | void;
+const screens: Record<string, Screen> = {
+  '': renderHome, session: renderSetup, play: renderPlay, end: renderEnd,
+  words: renderWords, progress: renderProgress, settings: renderSettings,
+};
 
-async function render(): Promise<void> {
-  const [cards, exercises] = await Promise.all([getAll<Card>('cards'), getAll<Exercise>('exercises')]);
-  const active = cards.filter((c) => c.actif).length;
-  $('counts').textContent = `${active} cartes actives · ${exercises.filter((e) => e.actif).length} exercices`;
-  $('sync').textContent = last ? `Synchronisé ${timeAgo(last.at)}` : 'Jamais synchronisé';
-  const r = last?.report;
-  $('report').innerHTML = (r
-    ? `${r.added} nouveau(x) · ${r.modified} modifié(s) · ${r.deactivated} désactivé(s) · ${r.errors.length} erreur(s)` +
-      r.errors.map((e) => `<br><small>ligne ${e.row} ${e.id}: ${e.reason}</small>`).join('')
-    : '') + (error ? `<br><span style="color:#b91c1c">✗ ${error}</span>` : '');
+let cleanup: (() => void) | void;
+let lastRoute: string | null = null;
+
+function render(): void {
+  cleanup?.();
+  resetActs(root);
+  const name = location.hash.replace(/^#\/?/, '');
+  const scroll = window.scrollY;
+  root.innerHTML = '';
+  root.className = `screen s-${name || 'home'}`;
+  cleanup = (screens[name] ?? renderHome)(root);
+  window.scrollTo(0, name === lastRoute ? scroll : 0);
+  lastRoute = name;
 }
 
-async function update(): Promise<void> {
-  const btn = $('update') as HTMLButtonElement;
-  btn.disabled = true;
-  btn.textContent = 'Mise à jour…';
-  const res = await syncNow();
-  if (res.ok) { error = ''; last = { at: res.at, report: res.report }; }
-  else error = navigator.onLine ? res.error : 'hors ligne, copie locale conservée';
-  btn.disabled = false;
-  btn.textContent = 'Mettre à jour';
-  await render();
-}
+setRenderer(render);
+window.addEventListener('hashchange', render);
 
-$('update').addEventListener('click', update);
 (async () => {
-  last = await getLastSync();
-  await render();
-  if (navigator.onLine) await update();
+  await loadState();
+  render();
+  if (navigator.onLine) await runSync();
 })();

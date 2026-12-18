@@ -59,3 +59,56 @@ export async function getSetting<T>(key: string): Promise<T | undefined> {
 export function setSetting(key: string, value: unknown): Promise<void> {
   return putMany([{ store: 'settings', items: [{ key, value }] }]);
 }
+
+/** Enregistre une réponse : l'exercice et la révision dans la même transaction. Renvoie l'id de la révision. */
+export async function commitAnswer(exercise: unknown, review: unknown): Promise<number> {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['exercises', 'reviews'], 'readwrite');
+    tx.objectStore('exercises').put(exercise);
+    const req = tx.objectStore('reviews').add(review);
+    tx.oncomplete = () => resolve(req.result as number);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/** Annule une réponse : restaure l'exercice et supprime la révision. */
+export async function revertAnswer(exercise: unknown, rid: number | undefined): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(['exercises', 'reviews'], 'readwrite');
+    tx.objectStore('exercises').put(exercise);
+    if (rid !== undefined) tx.objectStore('reviews').delete(rid);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+export async function deleteKey(store: StoreName, key: IDBValidKey): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/** Remplace tout le contenu des magasins donnés (restauration), en une seule transaction. */
+export async function replaceAll(data: Partial<Record<StoreName, unknown[]>>): Promise<void> {
+  const db = await openDb();
+  const stores = Object.keys(data) as StoreName[];
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(stores, 'readwrite');
+    for (const st of stores) {
+      const os = tx.objectStore(st);
+      os.clear();
+      for (const it of data[st] ?? []) os.put(it);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
