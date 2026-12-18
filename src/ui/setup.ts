@@ -4,6 +4,7 @@ import { go } from '../router';
 import { buildQueue, DEFAULT_CONFIG } from '../session';
 import { activeCards, savePrefs, state } from '../state';
 import type { SessionConfig, StatutFilter } from '../types';
+import { pickNew } from '../queue';
 import { avgCardMs } from '../stats';
 import { paceFor, startSession } from './play';
 import { esc, navHtml, onAct } from './util';
@@ -25,6 +26,20 @@ export function renderSetup(root: HTMLElement): void {
   const themes = [...new Set(cards.map((x) => x.theme))].sort((a, b) => a.localeCompare(b, 'fr'));
   const lots = [...new Set(cards.map((x) => x.lot).filter(Boolean))].sort().reverse();
   const count = buildQueue({ ...c, ordre: 'sheet' }, state.cards, state.exercises, dayOf(new Date()), state.prefs.newPerDay, Math.random, paceFor(c)).length;
+  // Pourquoi aucune carte ? Le plus fréquent : la limite de nouveaux mots du jour est atteinte.
+  let emptyWhy = '';
+  if (count === 0) {
+    const today = dayOf(new Date());
+    const np = pickNew(state.exercises, cards, today, state.prefs.newPerDay);
+    const wantsNew = c.statuts.length === 0 || c.statuts.includes('nouveaux') || c.statuts.includes('a_reviser');
+    if (wantsNew && !c.fill && np.remaining === 0) {
+      emptyWhy = `Tu as déjà vu ${np.introducedToday} nouveaux mots aujourd'hui (limite : ${state.prefs.newPerDay}). Coche « Compléter avec de nouveaux mots », ou augmente la limite dans les Réglages.`;
+    } else if (c.statuts.length > 0 && !wantsNew) {
+      emptyWhy = 'Rien de ce statut n\'est à réviser aujourd\'hui. Les cartes difficiles ou acquises apparaissent ici seulement si elles existent.';
+    } else {
+      emptyWhy = 'Aucune carte ne correspond à ces filtres (thème, lot, mode ou sens). Décoche un choix.';
+    }
+  }
   const estMin = Math.max(1, Math.round((count * avgCardMs(state.reviews)) / 60_000));
 
   const chips = (key: ListKey, items: [string, string][]) =>
@@ -56,6 +71,7 @@ export function renderSetup(root: HTMLElement): void {
     <button class="btn" data-act="fav">☆ Enregistrer en favori</button>
     <div class="sticky-start">
       <button class="btn primary big" data-act="start" ${count === 0 ? 'disabled' : ''}>${count === 0 ? 'Aucune carte avec ces choix' : `Commencer · ${c.durationMin} min`}</button>
+      ${count === 0 ? `<p class="why">${emptyWhy}</p>${!c.fill ? '<button class="btn" data-act="fillon">Compléter avec de nouveaux mots</button>' : ''}` : ''}
       ${count > 0 ? `<p class="muted small center">${count} exercice${count > 1 ? 's' : ''} · environ ${estMin} min${estMin < c.durationMin ? ` (moins que les ${c.durationMin} min choisies)` : ''}</p>` : ''}
     </div>
   </div>
@@ -79,6 +95,7 @@ export function renderSetup(root: HTMLElement): void {
       if (i >= 0) list.splice(i, 1); else list.push(v);
       renderSetup(root);
     },
+    fillon: () => { c.fill = true; renderSetup(root); },
     ordre: (el) => { c.ordre = el.dataset.val as SessionConfig['ordre']; renderSetup(root); },
     start: () => startSession({ ...c }),
     fav: async () => {
