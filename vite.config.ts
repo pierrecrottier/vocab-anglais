@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Les pages GitHub sont servies sous /vocab-anglais/
 export default defineConfig({
   base: '/vocab-anglais/',
+  define: { __BUILD__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',

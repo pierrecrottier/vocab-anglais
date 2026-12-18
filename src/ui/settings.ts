@@ -40,6 +40,7 @@ export function renderSettings(root: HTMLElement): void {
       <label class="btn file">Restaurer<input type="file" id="restore" accept="application/json,.json" hidden></label>
       <label class="check"><input type="checkbox" id="remind" ${p.backupReminder ? 'checked' : ''}> Me rappeler chaque semaine</label>
     </section>
+    <p class="muted small center">Version du ${new Date(__BUILD__).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</p>
   </div>`;
 
   const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

@@ -33,6 +33,14 @@ function render(): void {
   lastRoute = name;
 }
 
+// Nouvelle version prête : on recharge (sauf en pleine session, où ça attend la prochaine ouverture).
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !location.hash.startsWith('#/play')) location.reload();
+  });
+}
+
 setRenderer(render);
 window.addEventListener('hashchange', render);
 
