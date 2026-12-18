@@ -23,6 +23,12 @@ export interface Exercise {
   successes: number;
   failures: number;
   actif: boolean;
+  /** Réussites faites en boîte 5 : 0 → prochain retour à 45 j, 1 → 90 j. Absent = 0. */
+  stage?: number;
+  /** Jour de la dernière réponse qui a compté pour la boîte. Absent = jamais. */
+  lastCounted?: string | null;
+  /** Jour de la toute première réponse. Absent = jamais vu. */
+  firstSeen?: string | null;
 }
 
 export interface Review {
@@ -32,11 +38,29 @@ export interface Review {
   success: boolean;
   mode: Mode;
   durationMs: number;
+  /** Faux pour une réponse supplémentaire du jour (aucun effet sur la boîte). */
+  counted: boolean;
+  /** État exact de l'exercice avant cette réponse, pour « Annuler ». */
+  before: Exercise;
+}
+
+export type StatutFilter = 'a_reviser' | 'nouveaux' | 'difficiles' | 'acquis';
+
+/** Filtres d'une session. Une liste vide = tous. */
+export interface SessionConfig {
+  durationMin: number; // 5 à 60, pas de 5
+  /** flip = carte à retourner. */
+  modes: ('flip' | 'synonyme')[];
+  sens: ('fr_en' | 'en_fr')[];
+  themes: string[];
+  statuts: StatutFilter[];
+  lots: string[];
+  ordre: 'aleatoire' | 'sheet';
 }
 
 export interface FavoriteSession {
   name: string;
-  filters: Record<string, unknown>;
+  config: SessionConfig;
 }
 
 export interface SyncError {
