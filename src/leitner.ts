@@ -101,5 +101,6 @@ export function markAcquired(ex: Exercise, now: Date): Exercise {
 
 /** « Annuler la dernière note » : l'état exact d'avant. */
 export function undo(review: Review): Exercise {
+  if (!review.before) throw new Error('rien à annuler pour cette réponse');
   return { ...review.before };
 }

@@ -10,12 +10,13 @@ import { renderSettings } from './ui/settings';
 import { renderSetup } from './ui/setup';
 import { resetActs } from './ui/util';
 import { renderWords } from './ui/words';
+import { renderWrite } from './ui/write';
 
 const root = document.getElementById('app')!;
 type Screen = (root: HTMLElement) => (() => void) | void;
 const screens: Record<string, Screen> = {
   '': renderHome, session: renderSetup, play: renderPlay, end: renderEnd,
-  words: renderWords, progress: renderProgress, settings: renderSettings,
+  words: renderWords, progress: renderProgress, settings: renderSettings, write: renderWrite,
 };
 
 let cleanup: (() => void) | void;

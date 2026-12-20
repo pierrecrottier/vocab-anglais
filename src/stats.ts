@@ -89,3 +89,27 @@ export function avgCardMs(reviews: Review[]): number {
   const mean = recent.reduce((n, r) => n + Math.min(r.durationMs, 30_000), 0) / recent.length;
   return Math.min(20_000, Math.max(4_000, mean));
 }
+
+/** Mots (cartes actives) vus pour la première fois cette semaine, du lundi à aujourd'hui. */
+export function weekWords(cards: Card[], exercises: Exercise[], today: string): Card[] {
+  const days = weekDays(today);
+  const monday = days[0];
+  const first = new Map<string, string>();
+  for (const e of exercises) {
+    if (!e.firstSeen) continue;
+    const cur = first.get(e.cardId);
+    if (!cur || e.firstSeen < cur) first.set(e.cardId, e.firstSeen);
+  }
+  return cards
+    .filter((c) => c.actif && (first.get(c.id) ?? '') >= monday && (first.get(c.id) ?? '') <= today && first.has(c.id))
+    .sort((a, b) => a.order - b.order);
+}
+
+/** Fautes d'orthographe par mot (réécriture) : séparé des erreurs du Leitner. */
+export function spellingFaults(reviews: Review[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const r of reviews) {
+    if (r.kind === 'saisie' && r.cardId && r.verdict !== 'juste') m.set(r.cardId, (m.get(r.cardId) ?? 0) + 1);
+  }
+  return m;
+}
