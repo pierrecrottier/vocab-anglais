@@ -14,7 +14,7 @@ let cfg: SessionConfig | null = null;
 const MODES: ['flip' | 'synonyme', string][] = [['flip', 'Carte à retourner'], ['synonyme', 'Synonyme']];
 const SENS: ['fr_en' | 'en_fr', string][] = [['fr_en', 'FR → EN'], ['en_fr', 'EN → FR']];
 const STATUTS: [StatutFilter, string][] = [
-  ['a_reviser', "À réviser aujourd'hui"], ['nouveaux', 'Nouveaux'], ['difficiles', 'Difficiles'], ['acquis', 'Acquis'],
+  ['a_reviser', "À réviser aujourd'hui"], ['nouveaux', 'Nouveaux'], ['en_cours', 'En cours (vus, pas acquis)'], ['difficiles', 'Difficiles'], ['acquis', 'Acquis'],
 ];
 
 type ListKey = 'modes' | 'sens' | 'themes' | 'statuts' | 'lots';
