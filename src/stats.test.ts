@@ -58,3 +58,35 @@ describe('rythme', () => {
     expect(avgCardMs(Array.from({ length: 10 }, () => r(90_000)))).toBe(20000);
   });
 });
+
+import { spellingFaults, weekWords } from './stats';
+
+describe('mots de la semaine et fautes d’orthographe', () => {
+  const c = (n: number, o: Partial<Card> = {}): Card => ({ id: `V-${n}`, type: 'vocabulaire', content: {}, theme: 't', lot: '', actif: true, order: n, ...o });
+  const e = (n: number, seen: string | null, mode: Exercise['mode'] = 'fr_en'): Exercise => ({
+    id: `V-${n}:${mode}`, cardId: `V-${n}`, mode, box: seen ? 1 : 0, due: null, successes: 0, failures: 0, actif: true, firstSeen: seen,
+  });
+  it('vus pour la première fois du lundi à aujourd’hui, actifs seulement', () => {
+    const cards = [c(1), c(2), c(3), c(4, { actif: false }), c(5), c(6)];
+    const exs = [
+      e(1, '2026-12-14'), e(1, '2026-12-17', 'en_fr'),   // lundi → dans la semaine
+      e(2, '2026-12-13'), e(2, '2026-12-16', 'en_fr'),   // 1er exercice vu dimanche dernier → hors semaine
+      e(3, '2026-12-18'),                                // aujourd'hui
+      e(4, '2026-12-15'),                                // inactif
+      e(5, null),                                        // jamais vu
+    ];
+    expect(weekWords(cards, exs, '2026-12-18').map((x) => x.id)).toEqual(['V-1', 'V-3']);
+    expect(weekWords(cards, exs, '2026-12-20').map((x) => x.id)).toEqual(['V-1', 'V-3']);
+    expect(weekWords(cards, exs, '2026-12-21').map((x) => x.id)).toEqual([]); // nouvelle semaine
+  });
+  it('fautes : séparées, seules les saisies non justes comptent', () => {
+    const r = (o: Partial<Review>): Review => ({ ...rv('2026-12-18'), ...o });
+    const m = spellingFaults([
+      r({ kind: 'saisie', cardId: 'V-1', verdict: 'faux' }), r({ kind: 'saisie', cardId: 'V-1', verdict: 'presque' }),
+      r({ kind: 'saisie', cardId: 'V-1', verdict: 'juste' }), r({ kind: 'saisie', cardId: 'V-2', verdict: 'juste' }),
+      r({ success: false }),
+    ]);
+    expect(m.get('V-1')).toBe(2);
+    expect(m.has('V-2')).toBe(false);
+  });
+});

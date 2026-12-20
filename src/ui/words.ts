@@ -1,5 +1,5 @@
 import { state } from '../state';
-import { wordRows, type WordRow } from '../stats';
+import { spellingFaults, wordRows, type WordRow } from '../stats';
 import type { Mode } from '../types';
 import { esc, navHtml, onAct } from './util';
 
@@ -21,6 +21,7 @@ function keep(r: WordRow): boolean {
 
 export function renderWords(root: HTMLElement): void {
   const rows = wordRows(state.cards, state.exercises);
+  const faults = spellingFaults(state.reviews);
   const q = query.trim().toLowerCase();
   const shown = rows.filter(keep).filter((r) =>
     !q || [r.card.content.fr, r.card.content.en, r.card.theme].some((x) => x?.toLowerCase().includes(q)));
@@ -38,6 +39,7 @@ export function renderWords(root: HTMLElement): void {
           <small>${esc(r.card.theme)}</small></div>
         <div class="meta">
           ${r.exercises.map((e) => `<span class="box b${e.box}" title="${MODE_TAG[e.mode]}">${MODE_TAG[e.mode]} ${e.box === 0 ? 'nouveau' : e.box === 5 ? 'acquis' : 'B' + e.box}</span>`).join('')}
+          ${faults.get(r.card.id) ? `<span class="err" title="Fautes d'orthographe (réécriture)">✎ ${faults.get(r.card.id)}</span>` : ''}
           <span class="err ${r.failures >= 2 ? 'hot' : ''}">${r.failures} erreur${r.failures > 1 ? 's' : ''}</span>
         </div>
       </li>`).join('') || '<li class="muted">Aucun mot.</li>'}</ul>

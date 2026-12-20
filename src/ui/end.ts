@@ -4,6 +4,7 @@ import { cardOf } from '../state';
 import type { LogEntry } from '../session';
 import { esc, mmss, onAct } from './util';
 import { startSession } from './play';
+import { startWriting, weekWordCount } from './write';
 
 const BOX = ['Nouveau', 'boîte 1', 'boîte 2', 'boîte 3', 'boîte 4', 'acquis'];
 
@@ -40,12 +41,14 @@ export function renderEnd(root: HTMLElement): void {
       ${s.toReview.length ? list(s.toReview, () => 'revient demain') : '<p class="muted">Aucun, bravo.</p>'}
     </section>
     <div class="actions">
-      <button class="btn primary big" data-act="home">Retour à l'accueil</button>
+      ${weekWordCount() > 0 ? `<button class="btn primary big" data-act="write">Poursuivre : réécrire les mots de la semaine · ${weekWordCount()}</button>` : ''}
+      <button class="btn ${weekWordCount() > 0 ? '' : 'primary big'}" data-act="home">Retour à l'accueil</button>
       <button class="btn" data-act="again">Une autre session</button>
     </div>
   </div>`;
   onAct(root, {
     home: () => go(''),
+    write: () => startWriting(),
     again: () => void startSession(rt.config),
   });
 }

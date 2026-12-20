@@ -40,11 +40,15 @@ export interface Review {
   durationMs: number;
   /** Faux pour une réponse supplémentaire du jour (aucun effet sur la boîte). */
   counted: boolean;
-  /** État exact de l'exercice avant cette réponse, pour « Annuler ». */
-  before: Exercise;
+  /** État exact de l'exercice avant cette réponse, pour « Annuler ». Absent pour une saisie. */
+  before?: Exercise;
   /** « Mettre en acquis » : état des autres exercices du mot avant l'action. */
   siblingsBefore?: Exercise[];
-  kind?: 'acquis';
+  kind?: 'acquis' | 'saisie';
+  /** Saisie (réécriture) : aucun effet sur le Leitner. */
+  cardId?: string;
+  typed?: string;
+  verdict?: 'juste' | 'presque' | 'faux';
 }
 
 export type StatutFilter = 'a_reviser' | 'nouveaux' | 'en_cours' | 'difficiles' | 'acquis';

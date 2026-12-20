@@ -112,3 +112,7 @@ export async function replaceAll(data: Partial<Record<StoreName, unknown[]>>): P
     tx.onabort = () => reject(tx.error);
   });
 }
+
+export function putReview(review: unknown): Promise<void> {
+  return putMany([{ store: 'reviews', items: [review] }]);
+}

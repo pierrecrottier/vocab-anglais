@@ -143,3 +143,19 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
 .known { margin-top: 18px; border: 1.5px dashed var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 10px 16px; font-size: 0.88rem; min-height: 44px; }
 .known:active { color: var(--ok); border-color: var(--ok); }
 .why { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 12px; padding: 10px 12px; font-size: 0.85rem; }
+
+/* Réécriture */
+.write { grid-template-rows: auto 1fr auto; }
+.wcard { display: grid; align-content: center; justify-items: center; gap: 12px; text-align: center; padding: 20px 8px; }
+.wcard .label { color: var(--muted); font-size: 0.85rem; }
+.wcard .word { font-size: 2rem; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+.wcard .sub { color: var(--muted); }
+.wcard form { width: 100%; margin-top: 14px; }
+.wcard input { width: 100%; padding: 16px; font-size: 1.3rem; text-align: center; border-radius: 16px; border: 2px solid var(--line); background: #fff; font-family: inherit; }
+.wcard input:focus { outline: none; border-color: var(--accent); }
+.verdict { width: 100%; margin-top: 12px; border-radius: 16px; padding: 14px; display: grid; gap: 4px; }
+.verdict b { font-size: 1.3rem; }
+.verdict.juste { background: #dcfce7; color: #166534; }
+.verdict.presque { background: #fef3c7; color: #92400e; }
+.verdict.faux { background: #fee2e2; color: #991b1b; }
+.wfoot { display: grid; gap: 10px; }

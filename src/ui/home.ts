@@ -7,6 +7,7 @@ import { buildQueue, homeConfig } from '../session';
 import { activeCards, state } from '../state';
 import { minutesOn, streak, successRate, weekDays, wordRows } from '../stats';
 import { paceFor, startSession } from './play';
+import { startWriting, weekWordCount } from './write';
 import { esc, fmtNum, frDate, ICON, navHtml, onAct } from './util';
 import { timeAgo } from '../time';
 
@@ -66,6 +67,8 @@ export function renderHome(root: HTMLElement): void {
           : `<button class="btn primary big" data-act="continue">${remaining > 0 ? `Continuer · ${remaining} min restantes` : 'Objectif atteint · réviser encore'}</button>`}
     </section>
 
+    ${weekWordCount() > 0 ? `<button class="btn" data-act="write">✎ Réécrire les mots de la semaine · ${weekWordCount()}</button>` : ''}
+
     <section class="card-box">
       <h2>Cette semaine</h2>
       <div class="week">${week.map((d, i) => `
@@ -99,6 +102,7 @@ export function renderHome(root: HTMLElement): void {
 
   onAct(root, {
     continue: () => startSession(homeCfg),
+    write: () => startWriting(),
     fav: (el) => startSession(state.favorites[Number(el.dataset.i)].config),
     delfav: async (el) => {
       const f = state.favorites[Number(el.dataset.i)];
