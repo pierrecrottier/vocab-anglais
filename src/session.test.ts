@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQueue, DEFAULT_CONFIG, modePasses, Session } from './session';
+import { buildQueue, DEFAULT_CONFIG, homeConfig, modePasses, Session } from './session';
 import type { Card, Exercise, SessionConfig } from './types';
 
 const T = '2026-12-18';
@@ -219,5 +219,18 @@ describe('buildQueue : remplir le temps', () => {
     const mc = [...cards, ...many.map((e) => card(Number(e.cardId.slice(2))))];
     const q = buildQueue(cfg(), mc, [...many, ...fresh], T, 2, rng, { fillMs: 120_000, avgMs: 10_000 });
     expect(q).toHaveLength(30 + 4);
+  });
+});
+
+describe('session de l’accueil', () => {
+  it('exclut FR → EN, garde EN → FR et synonyme', () => {
+    const c = homeConfig(10);
+    expect(modePasses(c, 'fr_en')).toBe(false);
+    expect(modePasses(c, 'en_fr')).toBe(true);
+    expect(modePasses(c, 'synonyme')).toBe(true);
+    const cs = [card(1), card(2)];
+    const e = [seen(1, 'fr_en'), seen(1, 'en_fr'), seen(1, 'synonyme'), ex(2, 'fr_en'), ex(2, 'en_fr')];
+    expect(buildQueue(c, cs, e, T, 10, rng)).toEqual(expect.arrayContaining(['V-1:en_fr', 'V-1:synonyme', 'V-2:en_fr']));
+    expect(buildQueue(c, cs, e, T, 10, rng).some((id) => id.endsWith(':fr_en'))).toBe(false);
   });
 });
