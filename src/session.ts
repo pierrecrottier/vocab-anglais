@@ -13,9 +13,9 @@ export const DEFAULT_CONFIG: SessionConfig = {
   fill: true,
 };
 
-/** Session du bouton de l'accueil : pas de FR → EN (EN → FR et synonymes seulement). */
+/** Session du bouton de l'accueil : FR → EN et synonymes seulement (pas d'EN → FR). */
 export function homeConfig(durationMin: number): SessionConfig {
-  return { ...DEFAULT_CONFIG, durationMin, modes: ['flip', 'synonyme'], sens: ['en_fr'] };
+  return { ...DEFAULT_CONFIG, durationMin, modes: ['flip', 'synonyme'], sens: ['fr_en'] };
 }
 
 export const MODE_ORDER: Mode[] = ['fr_en', 'en_fr', 'synonyme'];

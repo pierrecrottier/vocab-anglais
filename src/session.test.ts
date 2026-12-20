@@ -223,14 +223,15 @@ describe('buildQueue : remplir le temps', () => {
 });
 
 describe('session de l’accueil', () => {
-  it('exclut FR → EN, garde EN → FR et synonyme', () => {
+  it('exclut EN → FR, garde FR → EN et synonyme', () => {
     const c = homeConfig(10);
-    expect(modePasses(c, 'fr_en')).toBe(false);
-    expect(modePasses(c, 'en_fr')).toBe(true);
+    expect(modePasses(c, 'en_fr')).toBe(false);
+    expect(modePasses(c, 'fr_en')).toBe(true);
     expect(modePasses(c, 'synonyme')).toBe(true);
     const cs = [card(1), card(2)];
     const e = [seen(1, 'fr_en'), seen(1, 'en_fr'), seen(1, 'synonyme'), ex(2, 'fr_en'), ex(2, 'en_fr')];
-    expect(buildQueue(c, cs, e, T, 10, rng)).toEqual(expect.arrayContaining(['V-1:en_fr', 'V-1:synonyme', 'V-2:en_fr']));
-    expect(buildQueue(c, cs, e, T, 10, rng).some((id) => id.endsWith(':fr_en'))).toBe(false);
+    const q = buildQueue(c, cs, e, T, 10, rng);
+    expect(q).toEqual(expect.arrayContaining(['V-1:fr_en', 'V-1:synonyme', 'V-2:fr_en']));
+    expect(q.some((id) => id.endsWith(':en_fr'))).toBe(false);
   });
 });
