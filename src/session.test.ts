@@ -51,6 +51,12 @@ describe('buildQueue', () => {
   it('difficiles = 2 erreurs ou plus, même non dus', () => {
     expect(buildQueue(cfg({ statuts: ['difficiles'] }), cards, exs, T, 10, rng)).toEqual(['V-4:fr_en']);
   });
+  it('en cours : tous les vus des boîtes 1 à 4, dus ou non, difficiles ou non, sans les acquis ni les nouveaux', () => {
+    const more = [...exs, seen(6, 'en_fr', { box: 4, due: '2027-01-05', failures: 5 })];
+    expect(buildQueue(cfg({ statuts: ['en_cours'] }), cards, more, T, 10, rng)).toEqual([
+      'V-3:fr_en', 'V-2:fr_en', 'V-1:fr_en', 'V-6:en_fr',
+    ]);
+  });
   it('acquis', () => {
     expect(buildQueue(cfg({ statuts: ['acquis'] }), cards, exs, T, 10, rng)).toEqual(['V-4:fr_en']);
   });

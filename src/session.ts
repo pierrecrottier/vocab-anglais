@@ -72,6 +72,7 @@ export function buildQueue(
     (e) =>
       all ||
       (want('a_reviser') && isDue(e, today)) ||
+      (want('en_cours') && e.box >= 1 && e.box < 5) ||
       (want('difficiles') && e.failures >= 2) ||
       (want('acquis') && e.box >= 5),
   );

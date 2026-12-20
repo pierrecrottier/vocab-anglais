@@ -47,7 +47,7 @@ export interface Review {
   kind?: 'acquis';
 }
 
-export type StatutFilter = 'a_reviser' | 'nouveaux' | 'difficiles' | 'acquis';
+export type StatutFilter = 'a_reviser' | 'nouveaux' | 'en_cours' | 'difficiles' | 'acquis';
 
 /** Filtres d'une session. Une liste vide = tous. */
 export interface SessionConfig {
