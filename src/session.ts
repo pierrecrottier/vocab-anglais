@@ -13,6 +13,11 @@ export const DEFAULT_CONFIG: SessionConfig = {
   fill: true,
 };
 
+/** Session du bouton de l'accueil : pas de FR → EN (EN → FR et synonymes seulement). */
+export function homeConfig(durationMin: number): SessionConfig {
+  return { ...DEFAULT_CONFIG, durationMin, modes: ['flip', 'synonyme'], sens: ['en_fr'] };
+}
+
 export const MODE_ORDER: Mode[] = ['fr_en', 'en_fr', 'synonyme'];
 
 /** Mode/sens : « carte à retourner » = fr_en / en_fr ; le sens ne s'applique qu'à elles. */

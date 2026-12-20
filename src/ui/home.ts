@@ -3,7 +3,7 @@ import { STOCK_ALERT_DAYS } from '../claudeRequest';
 import { addDays, dayOf } from '../leitner';
 import { stockDays, unseenWords } from '../queue';
 import { go } from '../router';
-import { buildQueue, DEFAULT_CONFIG } from '../session';
+import { buildQueue, homeConfig } from '../session';
 import { activeCards, state } from '../state';
 import { minutesOn, streak, successRate, weekDays, wordRows } from '../stats';
 import { paceFor, startSession } from './play';
@@ -40,7 +40,7 @@ export function renderHome(root: HTMLElement): void {
   const stock = stockDays(state.exercises, cards, prefs.newPerDay);
   const unseen = unseenWords(state.exercises, cards);
   const sessionMin = Math.min(60, Math.max(5, Math.ceil(remaining / 5) * 5));
-  const homeCfg = { ...DEFAULT_CONFIG, durationMin: sessionMin };
+  const homeCfg = homeConfig(sessionMin);
   const available = buildQueue(homeCfg, state.cards, state.exercises, today, prefs.newPerDay, Math.random, paceFor(homeCfg)).length;
   const empty = cards.length === 0;
 
