@@ -159,3 +159,4 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
 .verdict.presque { background: #fef3c7; color: #92400e; }
 .verdict.faux { background: #fee2e2; color: #991b1b; }
 .wfoot { display: grid; gap: 10px; }
+.okmsg { color: var(--ok); }

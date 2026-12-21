@@ -1,4 +1,4 @@
-import { exportProgress, restoreProgress, runSync } from '../actions';
+import { copyBackup, exportProgress, exportState, restoreProgress, runSync } from '../actions';
 import { rerender } from '../router';
 import { SHEET_ID } from '../sheet';
 import { savePrefs, state } from '../state';
@@ -37,6 +37,8 @@ export function renderSettings(root: HTMLElement): void {
       <h2>Sauvegarde de ma progression</h2>
       <p class="muted">${p.lastBackup ? `Dernier export : ${timeAgo(p.lastBackup)}` : 'Jamais exportée'}. Range le fichier dans ton Drive.</p>
       <button class="btn" data-act="export">Exporter ma progression</button>
+      ${exportState.msg ? `<p class="${exportState.ok ? 'okmsg' : 'error'} small">${esc(exportState.msg)}</p>` : ''}
+      <button class="btn" data-act="copybackup">Copier la sauvegarde (si l'export ne marche pas)</button>
       <label class="btn file">Restaurer<input type="file" id="restore" accept="application/json,.json" hidden></label>
       <label class="check"><input type="checkbox" id="remind" ${p.backupReminder ? 'checked' : ''}> Me rappeler chaque semaine</label>
     </section>
@@ -47,6 +49,7 @@ export function renderSettings(root: HTMLElement): void {
   onAct(root, {
     sync: () => void runSync(),
     export: () => void exportProgress(),
+    copybackup: () => void copyBackup(),
     npd: async (el) => { await savePrefs({ newPerDay: clamp(p.newPerDay + Number(el.dataset.d), 1, 50) }); rerender(); },
     goal: async (el) => { await savePrefs({ goalMinutes: clamp(p.goalMinutes + Number(el.dataset.d), 5, 180) }); rerender(); },
   });
