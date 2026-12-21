@@ -47,12 +47,12 @@ export function navHtml(active: NavName): string {
     .join('')}</nav>`;
 }
 
-export function toast(msg: string): void {
+export function toast(msg: string, ms = 2400): void {
   const t = document.createElement('div');
   t.className = 'toast';
   t.textContent = msg;
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2400);
+  setTimeout(() => t.remove(), ms);
 }
 
 type Handlers = Record<string, (el: HTMLElement, ev: Event) => void>;
