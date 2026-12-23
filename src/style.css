@@ -146,7 +146,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
 
 /* Réécriture */
 .write { grid-template-rows: auto 1fr auto; }
-.wcard { display: grid; align-content: center; justify-items: center; gap: 12px; text-align: center; padding: 20px 8px; }
+.wcard { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 12px; text-align: center; padding: 20px 8px; }
 .wcard .label { color: var(--muted); font-size: 0.85rem; }
 .wcard .word { font-size: 2rem; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
 .wcard .sub { color: var(--muted); }
@@ -161,9 +161,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
 .wfoot { display: grid; gap: 10px; }
 .okmsg { color: var(--ok); }
 
-.details { width: 100%; display: grid; justify-items: center; gap: 8px; margin-top: 10px; }
-.details .ans-line { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.details .word.en { font-size: 1.7rem; font-weight: 650; overflow-wrap: anywhere; }
+.details { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; margin-top: 10px; }
+.details .ans-line { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 10px; max-width: 100%; }
+.details .word.en { font-size: 27px; font-weight: 650; white-space: nowrap; flex: none; }
 .audio.inline { position: static; flex: none; }
 .details .pron, .details .sub { color: var(--muted); }
 .details .ex { font-style: italic; max-width: 32ch; }
