@@ -61,6 +61,23 @@ function details(card: Card): string {
   </section>`;
 }
 
+/** Réponse + bouton audio sur une seule ligne : la taille du texte (puis du bouton) s'adapte à la largeur disponible. */
+export function fitAnswer(root: HTMLElement): void {
+  const line = root.querySelector<HTMLElement>('.ans-line');
+  const word = line?.querySelector<HTMLElement>('.word.en');
+  const btn = line?.querySelector<HTMLElement>('.audio');
+  const box = line?.parentElement;
+  if (!line || !word || !btn || !box) return;
+  const MAX = 27, MIN = 10;
+  const gap = parseFloat(getComputedStyle(line).columnGap) || 10;
+  let fs = MAX;
+  btn.style.width = btn.style.height = '';
+  word.style.fontSize = `${fs}px`;
+  const fits = () => word.offsetWidth + gap + btn.offsetWidth <= box.clientWidth;
+  while (fs > MIN && !fits()) { fs -= 0.5; word.style.fontSize = `${fs}px`; }
+  if (!fits()) { btn.style.width = btn.style.height = '32px'; while (fs > MIN && !fits()) { fs -= 0.5; word.style.fontSize = `${fs}px`; } }
+}
+
 const VERDICT_TEXT: Record<Verdict, string> = { juste: 'Correct', presque: 'Presque', faux: 'Faux' };
 
 export function renderWrite(root: HTMLElement): (() => void) | void {
@@ -128,6 +145,7 @@ export function renderWrite(root: HTMLElement): (() => void) | void {
              <button class="btn primary big" data-act="verify">Vérifier</button>`}
       </footer>
     </div>`;
+    fitAnswer(root);
     root.querySelector<HTMLInputElement>('#ans')?.focus();
     root.querySelector<HTMLFormElement>('#f')?.addEventListener('submit', (e) => { e.preventDefault(); void verify(); });
   }
@@ -173,6 +191,8 @@ export function renderWrite(root: HTMLElement): (() => void) | void {
     if (e.key === 'Enter' && checked && r.index < r.queue.length) { e.preventDefault(); next(); }
   };
   document.addEventListener('keydown', keys);
+  const refit = (): void => fitAnswer(root);
+  window.addEventListener('resize', refit);
 
   onAct(root, {
     audio: () => { const c = r.queue[r.index]; if (c) speak(c.content.en); },
@@ -188,5 +208,5 @@ export function renderWrite(root: HTMLElement): (() => void) | void {
   });
 
   draw();
-  return () => document.removeEventListener('keydown', keys);
+  return () => { document.removeEventListener('keydown', keys); window.removeEventListener('resize', refit); };
 }
