@@ -2,9 +2,11 @@ import { commitAnswer, putReview } from '../db';
 import { dayOf } from '../leitner';
 import { go } from '../router';
 import { acceptedAnswers, check, type Verdict } from '../saisie';
+import { splitList } from '../cardTypes';
 import { state } from '../state';
 import { weekWords } from '../stats';
 import type { Card, Review } from '../types';
+import { speak } from './play';
 import { esc, ICON, onAct, toast } from './util';
 
 interface Attempt {
@@ -42,6 +44,21 @@ export function startWriting(): void {
   if (!words.length) { toast('Aucun mot vu pour la première fois cette semaine'); return; }
   run = { queue: shuffle(words), index: 0, attempts: [], startedAt: Date.now() };
   go('write');
+}
+
+/** Comme le verso d'une carte : réponse, prononciation + audio, synonymes, phrase de contexte, piège, note. */
+function details(card: Card): string {
+  const k = card.content;
+  const syn = splitList(k.synonymes);
+  return `<section class="details">
+    <div class="ans-line"><span class="word en">${esc(k.en)}</span>
+      <button class="audio inline" data-act="audio" aria-label="Écouter">${ICON.speaker}</button></div>
+    ${k.prononciation ? `<p class="pron">${esc(k.prononciation)}</p>` : ''}
+    ${syn.length ? `<p class="sub">Synonymes : ${esc(syn.join(', '))}</p>` : ''}
+    ${k.exemple_en ? `<p class="ex">${esc(k.exemple_en)}${k.exemple_fr ? `<br><span>${esc(k.exemple_fr)}</span>` : ''}</p>` : ''}
+    ${k.piege ? `<p class="note">⚠ ${esc(k.piege)}</p>` : ''}
+    ${k.note ? `<p class="note">${esc(k.note)}</p>` : ''}
+  </section>`;
 }
 
 const VERDICT_TEXT: Record<Verdict, string> = { juste: 'Correct', presque: 'Presque', faux: 'Faux' };
@@ -83,8 +100,8 @@ export function renderWrite(root: HTMLElement): (() => void) | void {
     const verdictBlock = res
       ? `<div class="verdict ${res.verdict}">
            <b>${VERDICT_TEXT[res.verdict]}</b>
-           ${res.verdict === 'juste' ? '' : `<p>Tu as écrit : <i>${esc(res.typed || '—')}</i></p><p>Réponse : <b>${esc(k.en)}</b></p>`}
-         </div>`
+           ${res.verdict === 'juste' ? '' : `<p>Tu as écrit : <i>${esc(res.typed || '—')}</i></p>`}
+         </div>${details(card)}`
       : '';
     root.innerHTML = `
     <div class="play write">
@@ -158,6 +175,7 @@ export function renderWrite(root: HTMLElement): (() => void) | void {
   document.addEventListener('keydown', keys);
 
   onAct(root, {
+    audio: () => { const c = r.queue[r.index]; if (c) speak(c.content.en); },
     verify: () => void verify(),
     dunno: () => void verify(''),
     next,

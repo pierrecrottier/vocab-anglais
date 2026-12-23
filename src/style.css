@@ -160,3 +160,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 36px; }
 .verdict.faux { background: #fee2e2; color: #991b1b; }
 .wfoot { display: grid; gap: 10px; }
 .okmsg { color: var(--ok); }
+
+.details { width: 100%; display: grid; justify-items: center; gap: 8px; margin-top: 10px; }
+.details .ans-line { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.details .word.en { font-size: 1.7rem; font-weight: 650; overflow-wrap: anywhere; }
+.audio.inline { position: static; flex: none; }
+.details .pron, .details .sub { color: var(--muted); }
+.details .ex { font-style: italic; max-width: 32ch; }
+.details .ex span { color: var(--muted); font-style: normal; font-size: 0.92rem; }
+.details .note { font-size: 0.88rem; color: #92400e; max-width: 32ch; }
+.write .verdict { margin-top: 6px; }
