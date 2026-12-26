@@ -15,7 +15,7 @@ export function dueExercises(exercises: Exercise[], today: string): Exercise[] {
     });
 }
 
-interface Group {
+export interface Group {
   card: Card;
   exs: Exercise[];
 }
@@ -52,21 +52,24 @@ export function pickNew(
   limit: number,
   /** Filtre de session : le quota reste global, seul le choix est restreint. */
   eligible: (e: Exercise) => boolean = () => true,
+  /** Ordre dans lequel tirer les mots jamais vus (par défaut : ordre du Sheet). Doit être déterministe. */
+  orderWords: (unseen: Group[]) => Group[] = (g) => g,
 ): NewPick {
   const groups = groupByActiveCard(exercises, cards).sort((a, b) => a.card.order - b.card.order);
   const introducedToday = groups.filter((g) => introducedOn(g) === today).length;
   let remaining = Math.max(0, limit - introducedToday);
   const picked: Exercise[] = [];
+  // Exercices pas encore vus d'un mot déjà introduit : toujours servis, hors quota.
   for (const g of groups) {
-    const seen = introducedOn(g) !== null;
-    if (seen) {
-      picked.push(...g.exs.filter((e) => isUnseen(e) && eligible(e)));
-    } else if (remaining > 0) {
-      const mine = g.exs.filter(eligible);
-      if (mine.length) {
-        remaining--;
-        picked.push(...mine);
-      }
+    if (introducedOn(g) !== null) picked.push(...g.exs.filter((e) => isUnseen(e) && eligible(e)));
+  }
+  // Mots jamais vus : dans la limite du jour, dans l'ordre demandé.
+  for (const g of orderWords(groups.filter((x) => introducedOn(x) === null))) {
+    if (remaining <= 0) break;
+    const mine = g.exs.filter(eligible);
+    if (mine.length) {
+      remaining--;
+      picked.push(...mine);
     }
   }
   return { exercises: picked, introducedToday, remaining };

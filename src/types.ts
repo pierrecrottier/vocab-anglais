@@ -65,6 +65,11 @@ export interface SessionConfig {
   ordre: 'aleatoire' | 'sheet';
   /** Compléter avec de nouveaux mots (au-delà de la limite du jour) pour remplir la durée choisie. */
   fill: boolean;
+  /**
+   * Nouveaux mots du jour : tirés au hasard dans le stock en alternant les thèmes,
+   * et toujours demandés en FR → EN avant le synonyme. Utilisé par le bouton de l'accueil.
+   */
+  dailyNew?: boolean;
 }
 
 export interface FavoriteSession {

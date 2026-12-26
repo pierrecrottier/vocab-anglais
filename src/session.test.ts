@@ -235,3 +235,57 @@ describe('session de l’accueil', () => {
     expect(q.some((id) => id.endsWith(':en_fr'))).toBe(false);
   });
 });
+
+describe('nouveaux mots du jour (bouton de l’accueil)', () => {
+  // 16 mots : 10 en thème A, 3 en B, 3 en C ; chacun avec FR→EN, EN→FR et synonyme
+  const themeOf = (n: number) => (n <= 10 ? 'A' : n <= 13 ? 'B' : 'C');
+  const cs = Array.from({ length: 16 }, (_, i) => card(i + 1, { theme: themeOf(i + 1) }));
+  const exs = cs.flatMap((c) => (['fr_en', 'en_fr', 'synonyme'] as const).map((m) => ex(c.order, m)));
+  const lcg = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const home = (seed: number, limit = 6, pace: { fillMs: number; avgMs: number } | null = null) =>
+    buildQueue(homeConfig(10), cs, exs, T, limit, lcg(seed), pace);
+  const words = (q: string[]) => [...new Set(q.map((id) => id.split(':')[0]))];
+
+  it('FR → EN toujours avant le synonyme, et jamais d’EN → FR', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const q = home(seed);
+      expect(q).toHaveLength(12); // 6 mots × (FR→EN + synonyme)
+      expect(q.some((id) => id.endsWith(':en_fr'))).toBe(false);
+      const lastFrEn = Math.max(...q.map((id, i) => (id.endsWith(':fr_en') ? i : -1)));
+      const firstSyn = q.findIndex((id) => id.endsWith(':synonyme'));
+      expect(lastFrEn).toBeLessThan(firstSyn);
+      for (const w of words(q)) expect(q.indexOf(`${w}:fr_en`)).toBeLessThan(q.indexOf(`${w}:synonyme`));
+    }
+  });
+  it('mots tirés au hasard dans le stock : le tirage change, et pas l’ordre du Sheet', () => {
+    const picks = [1, 2, 3, 4, 5, 6].map((s) => words(home(s)).sort().join(','));
+    expect(new Set(picks).size).toBeGreaterThan(3);
+    expect(picks).not.toContain('V-1,V-2,V-3,V-4,V-5,V-6');
+    expect(home(7)).toEqual(home(7)); // même graine, même tirage
+  });
+  it('les thèmes sont répartis : 6 mots = 2 par thème, même si un thème domine le stock', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const count = { A: 0, B: 0, C: 0 } as Record<string, number>;
+      for (const w of words(home(seed))) count[themeOf(Number(w.slice(2)))]++;
+      expect(count).toEqual({ A: 2, B: 2, C: 2 });
+    }
+  });
+  it('le remplissage du temps prolonge exactement le même tirage', () => {
+    const base = home(9).filter((id) => id.endsWith(':fr_en'));
+    const filled = home(9, 6, { fillMs: 600_000, avgMs: 10_000 }).filter((id) => id.endsWith(':fr_en'));
+    expect(filled.length).toBeGreaterThan(base.length);
+    expect(filled.slice(0, base.length)).toEqual(base);
+    // et FR → EN toujours avant synonyme
+    const q = home(9, 6, { fillMs: 600_000, avgMs: 10_000 });
+    expect(Math.max(...q.map((id, i) => (id.endsWith(':fr_en') ? i : -1)))).toBeLessThan(q.findIndex((id) => id.endsWith(':synonyme')));
+  });
+  it('un synonyme ajouté plus tard à un mot déjà connu reste servi', () => {
+    const list = [...exs.filter((e) => e.cardId !== 'V-1'), seen(1, 'fr_en', { due: '2026-12-30' }), ex(1, 'synonyme')];
+    const q = buildQueue(homeConfig(10), cs, list, T, 3, lcg(1), null);
+    expect(q).toContain('V-1:synonyme');
+  });
+  it('l’écran Session garde l’ordre du Sheet (règle réservée à l’accueil)', () => {
+    const q = buildQueue(cfg({ statuts: ['a_reviser'] }), cs, exs, T, 3, lcg(1));
+    expect(q).toEqual(['V-1:fr_en', 'V-1:en_fr', 'V-1:synonyme', 'V-2:fr_en', 'V-2:en_fr', 'V-2:synonyme', 'V-3:fr_en', 'V-3:en_fr', 'V-3:synonyme']);
+  });
+});
