@@ -1,5 +1,5 @@
 import { answer as leitnerAnswer, isDue, isUnseen, markAcquired } from './leitner';
-import { pickNew } from './queue';
+import { pickNew, type Group } from './queue';
 import type { Card, Exercise, Mode, Review, SessionConfig } from './types';
 
 export const DEFAULT_CONFIG: SessionConfig = {
@@ -15,7 +15,7 @@ export const DEFAULT_CONFIG: SessionConfig = {
 
 /** Session du bouton de l'accueil : FR → EN et synonymes seulement (pas d'EN → FR). */
 export function homeConfig(durationMin: number): SessionConfig {
-  return { ...DEFAULT_CONFIG, durationMin, modes: ['flip', 'synonyme'], sens: ['fr_en'] };
+  return { ...DEFAULT_CONFIG, durationMin, modes: ['flip', 'synonyme'], sens: ['fr_en'], dailyNew: true };
 }
 
 export const MODE_ORDER: Mode[] = ['fr_en', 'en_fr', 'synonyme'];
@@ -29,6 +29,30 @@ export function modePasses(cfg: SessionConfig, mode: Mode): boolean {
 }
 
 type Rng = () => number;
+
+/** Générateur déterministe : un même graine redonne la même suite. */
+function seeded(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Hasard réparti entre les thèmes : on pioche à tour de rôle un mot dans chaque thème (thèmes et mots mélangés). */
+export function balancedRandom(groups: Group[], rng: Rng): Group[] {
+  const byTheme = new Map<string, Group[]>();
+  for (const g of groups) {
+    if (!byTheme.has(g.card.theme)) byTheme.set(g.card.theme, []);
+    byTheme.get(g.card.theme)!.push(g);
+  }
+  const lists = shuffle([...byTheme.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, l]) => l), rng).map((l) => shuffle(l, rng));
+  const out: Group[] = [];
+  for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
+  return out;
+}
 
 function shuffle<T>(arr: T[], rng: Rng): T[] {
   const a = [...arr];
@@ -85,9 +109,12 @@ export function buildQueue(
   const late = order(selected.filter((e) => isDue(e, today) && e.due! < today)).sort((a, b) => a.box - b.box);
   const dueToday = order(selected.filter((e) => isDue(e, today) && e.due! >= today));
   const others = order(selected.filter((e) => !isDue(e, today)));
+  // Même graine pour les deux tirages ci-dessous : le tirage « au-delà de la limite » prolonge exactement le premier.
+  const seed = Math.floor(rng() * 4294967296);
+  const orderWords = cfg.dailyNew ? (g: Group[]) => balancedRandom(g, seeded(seed)) : undefined;
   let freshList: Exercise[] = [];
   if (want('nouveaux') || want('a_reviser')) {
-    freshList = pickNew(exercises, cards, today, newLimit, eligible).exercises;
+    freshList = pickNew(exercises, cards, today, newLimit, eligible, orderWords).exercises;
     if (cfg.fill !== false && pace) {
       // La limite du jour ne remplit pas toujours le temps : on ajoute des mots entiers, dans l'ordre du Sheet.
       const base = late.length + dueToday.length + others.length;
@@ -95,7 +122,7 @@ export function buildQueue(
       if (base + freshList.length < wanted) {
         const have = new Set(freshList.map((e) => e.id));
         let total = base + freshList.length;
-        const extra = pickNew(exercises, cards, today, Number.MAX_SAFE_INTEGER, eligible).exercises.filter((e) => !have.has(e.id));
+        const extra = pickNew(exercises, cards, today, Number.MAX_SAFE_INTEGER, eligible, orderWords).exercises.filter((e) => !have.has(e.id));
         let lastCard = '';
         for (const e of extra) {
           if (e.cardId !== lastCard && total >= wanted) break; // on finit le mot commencé
@@ -106,7 +133,11 @@ export function buildQueue(
       }
     }
   }
-  const fresh = order(freshList);
+  // Bouton de l'accueil : on garde l'ordre du tirage (thèmes alternés) et on passe par type d'exercice :
+  // tous les FR → EN, puis (les EN → FR), puis les synonymes. Un nouveau mot est donc toujours vu en FR → EN d'abord.
+  const fresh = cfg.dailyNew
+    ? MODE_ORDER.flatMap((m) => freshList.filter((e) => e.mode === m))
+    : order(freshList);
 
   return [...late, ...dueToday, ...fresh, ...others].map((e) => e.id);
 }
