@@ -139,7 +139,13 @@ export function buildQueue(
     ? MODE_ORDER.flatMap((m) => freshList.filter((e) => e.mode === m))
     : order(freshList);
 
-  return [...late, ...dueToday, ...fresh, ...others].map((e) => e.id);
+  const sequence = [...late, ...dueToday, ...fresh, ...others];
+  // Bouton de l'accueil : les synonymes passent toujours après les FR → EN, pour les mots déjà vus comme pour les nouveaux
+  // (le reste de l'ordre — retard, jour, nouveaux — est conservé à l'intérieur de chaque groupe).
+  const ordered = cfg.dailyNew
+    ? [...sequence.filter((e) => e.mode !== 'synonyme'), ...sequence.filter((e) => e.mode === 'synonyme')]
+    : sequence;
+  return ordered.map((e) => e.id);
 }
 
 export interface LogEntry {
