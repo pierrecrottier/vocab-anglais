@@ -289,3 +289,28 @@ describe('nouveaux mots du jour (bouton de l’accueil)', () => {
     expect(q).toEqual(['V-1:fr_en', 'V-1:en_fr', 'V-1:synonyme', 'V-2:fr_en', 'V-2:en_fr', 'V-2:synonyme', 'V-3:fr_en', 'V-3:en_fr', 'V-3:synonyme']);
   });
 });
+
+describe('accueil : mots déjà vus, FR → EN avant les synonymes', () => {
+  const cs = [1, 2, 3, 4].map((n) => card(n));
+  it('un synonyme en retard ne passe pas avant les FR → EN (retard, du jour, nouveaux)', () => {
+    const e = [
+      seen(1, 'synonyme', { box: 1, due: '2026-12-10' }),   // en retard, boîte basse
+      seen(1, 'fr_en', { box: 3, due: T }),                  // dû aujourd'hui
+      seen(2, 'synonyme', { box: 2, due: '2026-12-12' }),
+      seen(2, 'fr_en', { box: 4, due: '2026-12-15' }),       // en retard, boîte plus haute
+      ex(3, 'fr_en'), ex(3, 'synonyme'),                     // nouveau mot
+    ];
+    const q = buildQueue(homeConfig(10), cs, e, T, 5, rng);
+    const lastFrEn = Math.max(...q.map((id, i) => (id.endsWith(':fr_en') ? i : -1)));
+    const firstSyn = q.findIndex((id) => id.endsWith(':synonyme'));
+    expect(lastFrEn).toBeLessThan(firstSyn);
+    // à l'intérieur de chaque groupe, le retard passe d'abord
+    expect(q.filter((id) => id.endsWith(':fr_en'))).toEqual(['V-2:fr_en', 'V-1:fr_en', 'V-3:fr_en']);
+    expect(q.filter((id) => id.endsWith(':synonyme'))).toEqual(['V-1:synonyme', 'V-2:synonyme', 'V-3:synonyme']);
+  });
+  it('l’écran Session garde l’ordre par priorité (règle réservée à l’accueil)', () => {
+    const e = [seen(1, 'synonyme', { box: 1, due: '2026-12-10' }), seen(1, 'fr_en', { box: 3, due: T })];
+    expect(buildQueue(cfg(), cs, e, T, 0, rng)).toEqual(['V-1:synonyme', 'V-1:fr_en']);
+  });
+});
+
