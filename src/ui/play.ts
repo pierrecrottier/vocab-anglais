@@ -169,7 +169,10 @@ export function renderPlay(root: HTMLElement): (() => void) | void {
       ev.stopPropagation();
       const ex = session.current();
       const c = ex && cardOf(ex.cardId);
-      if (c) speak(c.content.en);
+      if (!c) return;
+      // Carte synonyme : on lit la réponse (les synonymes), pas le mot de départ.
+      const syn = splitList(c.content.synonymes);
+      speak(ex.mode === 'synonyme' && syn.length ? syn.join(', ') : c.content.en);
     },
     acquire: () => void acquire(),
     ok: () => void reply(true),
